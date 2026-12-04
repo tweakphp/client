@@ -65,6 +65,10 @@ $writeError = static function (Throwable $exception) use ($command, $writeStream
 
 if ($command === 'execute-stream') {
     $started = ['type' => 'started'];
+    $runToken = Cli::getArgument('tweakphp-run');
+    if (preg_match('/^[a-f0-9]{32}$/', $runToken)) {
+        $started['run_token'] = $runToken;
+    }
     $pid = getmypid();
     if ($pid !== false && $pid > 0) {
         $started['pid'] = (int) $pid;

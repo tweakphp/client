@@ -20,6 +20,21 @@ class ExecuteStreamTest extends TestCase
         $this->assertGreaterThan(0, $event['pid']);
     }
 
+    public function test_started_event_includes_valid_run_token()
+    {
+        $token = '0123456789abcdef0123456789abcdef';
+        $lines = $this->runClient('execute-stream', 'echo 1;', '--tweakphp-run='.$token);
+        $event = json_decode(substr($lines[0], strlen('TWEAKPHP_STREAM:')), true);
+        $this->assertSame($token, $event['run_token']);
+    }
+
+    public function test_started_event_ignores_invalid_run_token()
+    {
+        $lines = $this->runClient('execute-stream', 'echo 1;', '--tweakphp-run=invalid');
+        $event = json_decode(substr($lines[0], strlen('TWEAKPHP_STREAM:')), true);
+        $this->assertArrayNotHasKey('run_token', $event);
+    }
+
     public function test_execute_stream_emits_the_full_event_sequence()
     {
         $lines = $this->runClient('execute-stream', 'echo 1;');
@@ -51,19 +66,20 @@ class ExecuteStreamTest extends TestCase
         }
     }
 
-    private function runClient(string $command, string $code): array
+    private function runClient(string $command, string $code, string $option = ''): array
     {
         $projectPath = sys_get_temp_dir().'/tweakphp-client-test-'.uniqid();
         mkdir($projectPath);
 
         try {
             $executable = sprintf(
-                '%s %s %s %s %s 2>/dev/null',
+                '%s %s %s %s %s %s 2>/dev/null',
                 escapeshellarg(PHP_BINARY),
                 escapeshellarg(__DIR__.'/../index.php'),
                 escapeshellarg($projectPath),
                 escapeshellarg($command),
-                escapeshellarg(base64_encode($code))
+                escapeshellarg(base64_encode($code)),
+                escapeshellarg($option)
             );
 
             exec($executable, $lines, $exitCode);
